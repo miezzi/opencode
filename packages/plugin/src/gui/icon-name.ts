@@ -66,6 +66,7 @@ export type AppIconName =
   | "graduation-cap"
   | "grid-plus"
   | "help"
+  | "home"
   | "info"
   | "keyboard"
   | "layout-bottom"

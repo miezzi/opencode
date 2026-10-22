@@ -2,6 +2,7 @@ import { Route, useParams } from "@solidjs/router"
 import { createMemo, lazy, Show, Suspense, type ParentProps } from "solid-js"
 import { AutomationSourceProvider } from "@/automations/source"
 import { Home } from "@/home/route"
+import { HomeDataProvider } from "@/home/provider"
 import { ServerProvider } from "@/runtime/server/current"
 import { useGlobal } from "@/runtime/server/runtime"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
@@ -11,6 +12,7 @@ import { ServerSignedOutPanel } from "@/session/server-unavailable-panel"
 import { sessionKeyOpen } from "@/shell/state/helpers"
 import { LayoutProvider } from "@/shell/state/layout"
 import { SettingsSurfaceProvider } from "@/settings/surface"
+import { SidebarProvider } from "@/sidebar/state"
 import Shell from "@/shell/shell"
 import { useTabs } from "@/shell/tabs/tabs"
 import { requireServerKey } from "./session"
@@ -139,9 +141,13 @@ function AppLayout(props: ParentProps) {
       <LayoutProvider open={open}>
         <SettingsSurfaceProvider>
           <PluginAttachment>
-            <AutomationSourceProvider>
-              <Shell>{props.children}</Shell>
-            </AutomationSourceProvider>
+            <HomeDataProvider>
+              <SidebarProvider>
+                <AutomationSourceProvider>
+                  <Shell>{props.children}</Shell>
+                </AutomationSourceProvider>
+              </SidebarProvider>
+            </HomeDataProvider>
           </PluginAttachment>
         </SettingsSurfaceProvider>
       </LayoutProvider>
