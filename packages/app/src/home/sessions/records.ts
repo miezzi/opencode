@@ -44,7 +44,7 @@ export function buildHomeSessionRecords(input: {
       if (!byDirectory.has(key)) byDirectory.set(key, project)
     }
 
-    if (project.id && !byID.has(project.id)) byID.set(project.id, project)
+    if (project.id && project.id !== "global" && !byID.has(project.id)) byID.set(project.id, project)
   }
 
   const resolved = new Map<string, LocalProject>()

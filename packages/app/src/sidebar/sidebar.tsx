@@ -1580,7 +1580,7 @@ export function Sidebar() {
           onClick={async () => {
             const { DialogSessionSearch } = await import("@/shell/commands/session-search")
 
-            void dialog.show(() => <DialogSessionSearch archived />)
+            void dialog.show(() => <DialogSessionSearch />)
           }}
         >
           <Icon name="archive" size="small" class="shrink-0 text-v2-icon-icon-muted" />

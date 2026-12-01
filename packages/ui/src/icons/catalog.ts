@@ -132,10 +132,6 @@ const icons = {
     body: `<path d="M2 2L2 18H5L6.5 8.5H18V5H9.5L7.5 2H2Z" fill="currentColor" fill-opacity="0.1"/>
 <path d="M5 18H18L19.5 8.5H18M5 18H2L2 2H7.5L9.5 5H18V8.5M5 18L6.5 8.5H18" stroke="currentColor" stroke-linecap="square"/>`,
   },
-  pin: {
-    viewBox: "0 0 16 16",
-    body: `<path d="M6 2.5h4M7 2.5v4.75L4.75 9.75v1.5h6.5v-1.5L9 7.25V2.5M8 11.25v2.25" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>`,
-  },
   home: {
     viewBox: "0 0 16 16",
     body: `<path d="M2.5 7.25 8 2.5l5.5 4.75V13.5h-3.75V9.25h-3.5v4.25H2.5V7.25Z" stroke="currentColor" stroke-linejoin="round"/>`,
