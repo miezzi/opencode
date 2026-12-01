@@ -13,7 +13,7 @@ import { getProjectAvatarSource, getProjectAvatarVariant, ProjectAvatar } from "
 import { ScrollView } from "@opencode/ui/scroll-view"
 import { Spinner } from "@opencode/ui/spinner"
 import { Tooltip } from "@opencode/ui/tooltip"
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js"
 import { createStore } from "solid-js/store"
 import { useHomeData } from "@/home/provider"
 import { buildHomeSessionRecords, type HomeSessionRecord } from "@/home/sessions/records"
@@ -21,6 +21,7 @@ import { shouldOpenSessionInBackground } from "@/home/sessions/open"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useSettings } from "@/settings/model"
 import { ServerConnection } from "@/runtime/server/registry"
+import { useGlobal } from "@/runtime/server/runtime"
 import { sessionLabel } from "@/session/title"
 import { errorMessage } from "@/shell/layout/helpers"
 import { useSessionTabAvatarState } from "@/shell/layout/project-avatar-state"
@@ -217,6 +218,7 @@ export function Sidebar() {
   const settings = useSettings()
   const queryClient = useQueryClient()
   const sidebar = useSidebar()
+  const global = useGlobal()
 
   // How many sessions each worktree lists; kept in memory so the tree stays short across reloads.
   const [limits, setLimits] = createStore<Record<string, number>>({})
@@ -763,6 +765,30 @@ export function Sidebar() {
     }
   })
 
+  // Recent keeps its own hidden list. Offer it here too: a session hidden from the Sessions list still has a tree
+  // row, and hiding from the tree leaves the row hidden until the project's hidden counter restores it.
+  const menuRecentHiddenAction = createMemo(() => {
+    const target = menuTarget()
+
+    if (target.kind !== "session") return
+
+    const server = home.selection.value().server
+
+    if (!server) return
+
+    const id = target.record.session.id
+
+    return global.sessionPreferences.hidden(server, id)
+      ? {
+          label: language.t("sidebar.recent.unhide"),
+          run: () => global.sessionPreferences.update("hidden", server, id, false),
+        }
+      : {
+          label: language.t("sidebar.recent.hide"),
+          run: () => global.sessionPreferences.update("hidden", server, id, true),
+        }
+  })
+
   // Deleting goes through Home's dialog: it owns the confirmation, the tab cleanup and the failure toast.
   const menuDeleteAction = createMemo(() => {
     const target = menuTarget()
@@ -857,9 +883,15 @@ export function Sidebar() {
     })
   }
 
+  const scrollRow = (key: string) => {
+    requestAnimationFrame(() => {
+      aside?.querySelector<HTMLElement>(`[data-row-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: "nearest" })
+    })
+  }
+
   // The chat knows which session it shows; the tree only knows where the user last left keyboard focus. This
   // takes a shortcut from the composer to the row of that session, opening the tree down to it.
-  const revealSession = (id: string | undefined) => {
+  const revealSession = (id: string | undefined, options: { focus?: boolean } = {}) => {
     if (!id) return false
 
     const located = (() => {
@@ -895,7 +927,14 @@ export function Sidebar() {
     if (index >= limitFor(worktree.key))
       setLimits(worktree.key, Math.ceil((index + 1) / SIDEBAR_SESSION_PAGE) * SIDEBAR_SESSION_PAGE)
 
-    // A query filters the tree down; it would otherwise hide the row being revealed.
+    // A query filters the tree down; it would otherwise hide the row being revealed. A reveal that follows the
+    // chat leaves an active filter alone: the row simply stays out of view while the filter excludes it.
+    if (options.focus === false) {
+      if (!query()) scrollRow(`s:${record.session.id}`)
+
+      return true
+    }
+
     setQuery("")
     focusRow(`s:${record.session.id}`)
 
@@ -912,6 +951,24 @@ export function Sidebar() {
     // Home, a draft, or a session outside the index: focus the tree at its last row.
     focusRow(active() ?? rows()[0]?.key)
   }
+
+  // Selecting a session anywhere (a tab, Recent, Home) opens the tree down to its row, like the shortcut does,
+  // but scrolls without taking keyboard focus away from the composer.
+  createEffect(
+    on(
+      () => {
+        const route = layout.route()
+
+        return route.type === "session" ? route.sessionId : undefined
+      },
+      (id) => {
+        if (!id || !settings.appearance.sidebarOpen() || !sidebar.state.treeOpen) return
+
+        revealSession(id, { focus: false })
+      },
+      { defer: true },
+    ),
+  )
 
   createEffect(() => {
     rows()
@@ -1471,6 +1528,10 @@ export function Sidebar() {
                 </Show>
 
                 <Show when={menuArchiveAction()}>
+                  {(action) => <Menu.Item onSelect={action().run}>{action().label}</Menu.Item>}
+                </Show>
+
+                <Show when={menuRecentHiddenAction()}>
                   {(action) => <Menu.Item onSelect={action().run}>{action().label}</Menu.Item>}
                 </Show>
 
